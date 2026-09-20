@@ -1,0 +1,1515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Threadline CRM</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --bg:#0F1419; --panel:#171D26; --panel-alt:#1E2530; --panel-hover:#232B37;
+    --border:#262E3A; --text:#EDF1F5; --text-muted:#8A94A6; --text-dim:#5D6779;
+    --teal:#2DD4BF; --teal-dim:rgba(45,212,191,0.14);
+    --amber:#F2A93B; --amber-dim:rgba(242,169,59,0.14);
+    --danger:#E5595E; --danger-dim:rgba(229,89,94,0.14);
+    --whatsapp:#25D366; --facebook:#1877F2; --instagram:#DD2A7B;
+  }
+  [data-theme="light"]{
+    --bg:#F5F7FB; --panel:#FFFFFF; --panel-alt:#F3F6FB; --panel-hover:#E4E7F1;
+    --border:#D7DDE8; --text:#111827; --text-muted:#6B7280; --text-dim:#4B5563;
+    --teal:#0F766E; --teal-dim:rgba(15,118,110,0.12);
+    --amber:#D97706; --amber-dim:rgba(217,119,6,0.12);
+    --danger:#B91C1C; --danger-dim:rgba(185,28,28,0.12);
+    --whatsapp:#16A34A; --facebook:#2563EB; --instagram:#C026D3;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-size:14px;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  h1,h2,h3{font-family:'Space Grotesk',sans-serif;}
+  input,select,textarea{font-family:inherit;}
+  button{font-family:inherit;cursor:pointer;}
+  ::-webkit-scrollbar{width:8px;}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+
+  .btn{background:var(--teal);color:#08251F;border:none;padding:9px 16px;border-radius:8px;font-weight:600;font-size:13.5px;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background 0.2s;}
+  .btn:hover{background:#3EE0CC;}
+  .btn-block{width:100%;}
+  .btn-ghost{background:var(--panel-alt);color:var(--text);border:1px solid var(--border);padding:8px 12px;border-radius:8px;font-size:12.5px;display:inline-flex;align-items:center;justify-content:center;gap:6px;}
+  .btn-ghost:hover{background:var(--panel-hover);}
+
+  #authScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;}
+  .auth-box{width:360px;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:32px;}
+
+  #adminScreen{display:none;min-height:100vh;padding:28px;background:var(--bg);}
+  #adminScreen.active{display:block;}
+  .admin-wrap{max-width:1200px;margin:0 auto;}
+  .admin-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px;}
+  .admin-header h1{margin:0;font-size:24px;}
+  .admin-card{background:var(--panel);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+  .admin-table{width:100%;border-collapse:collapse;}
+  .admin-table th,.admin-table td{padding:13px 14px;border-bottom:1px solid var(--border);text-align:left;font-size:13px;vertical-align:middle;}
+  .admin-table th{color:var(--text-muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em;}
+  .admin-table tr:last-child td{border-bottom:none;}
+  .status-pill{display:inline-flex;padding:4px 9px;border-radius:20px;font-size:11px;font-weight:600;}
+  .status-pill.pending{background:var(--amber-dim);color:var(--amber);}
+  .status-pill.approved{background:var(--teal-dim);color:var(--teal);}
+  .status-pill.rejected{background:var(--danger-dim);color:var(--danger);}
+  .status-pill.disabled{background:var(--danger-dim);color:var(--danger);}
+  .admin-actions{display:flex;gap:6px;flex-wrap:wrap;}
+  .admin-empty{padding:35px;text-align:center;color:var(--text-muted);}
+  .admin-user-meta{color:var(--text-muted);font-size:11px;margin-top:3px;}
+
+  .admin-stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:16px;}
+  .admin-stat{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:15px 16px;}
+  .admin-stat-label{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;}
+  .admin-stat-value{font-family:'Space Grotesk',sans-serif;font-size:25px;font-weight:700;margin-top:6px;}
+  .admin-toolbar{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;}
+  .admin-filter{background:var(--panel);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:8px 10px;font-size:12.5px;}
+  .admin-modal{position:fixed;inset:0;background:rgba(0,0,0,.52);display:none;align-items:center;justify-content:center;padding:20px;z-index:1000;}
+  .admin-modal.active{display:flex;}
+  .admin-modal-card{width:min(520px,100%);background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:20px;}
+  .admin-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;}
+  .admin-detail{background:var(--panel-alt);border:1px solid var(--border);border-radius:9px;padding:11px;}
+  .admin-detail-label{font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;}
+  .admin-detail-value{font-size:13px;word-break:break-word;}
+  @media(max-width:1000px){.admin-stats{grid-template-columns:repeat(3,minmax(0,1fr));}}
+  @media(max-width:600px){.admin-stats{grid-template-columns:repeat(2,minmax(0,1fr));}.admin-detail-grid{grid-template-columns:1fr;}.admin-table th,.admin-table td{padding:10px 9px;}}
+
+  .auth-box h1{font-size:20px;margin:0 0 4px;}
+  .auth-box .sub{color:var(--text-muted);font-size:13px;margin-bottom:20px;}
+  .auth-box input{width:100%;background:var(--panel-alt);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);margin-bottom:12px;font-size:13.5px;}
+  .auth-box input:focus{outline:none;border-color:var(--teal);}
+  .switch-link{color:var(--teal);cursor:pointer;font-size:13px;text-align:center;margin-top:16px;}
+  .error-msg{color:var(--danger);font-size:12.5px;margin-bottom:10px;min-height:16px;}
+
+  .app{display:none;grid-template-columns:230px 1fr;height:100vh;}
+  .app.active{display:grid;}
+  .sidebar{background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:20px 14px;}
+  .brand{display:flex;align-items:center;gap:10px;padding:4px 8px 24px;}
+  .brand-mark{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--teal),#1B9E8E);}
+  .brand-name{font-weight:700;font-size:16px;}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;color:var(--text-muted);font-weight:500;font-size:13.5px;margin-bottom:3px;border:none;background:none;width:100%;text-align:left;}
+  .nav-item:hover{background:var(--panel-alt);color:var(--text);}
+  .nav-item.active{background:var(--teal-dim);color:var(--teal);}
+  .biz-name{margin-top:auto;padding-top:14px;border-top:1px solid var(--border);font-size:12px;color:var(--text-muted);}
+  .biz-name b{color:var(--text);display:block;font-size:13px;}
+  .logout-link{color:var(--danger);font-size:11.5px;cursor:pointer;margin-top:6px;display:inline-block;}
+
+  .main{display:flex;flex-direction:column;overflow:hidden;}
+  .view{flex:1;overflow:hidden;display:none;}
+  .view.active{display:flex;}
+
+  .inbox-list{width:340px;border-right:1px solid var(--border);overflow-y:auto;flex-shrink:0;background:var(--panel);}
+  .lead-row{display:flex;gap:12px;padding:14px 16px;border-bottom:1px solid var(--border);cursor:pointer;transition:background 0.15s;}
+  .lead-row:hover{background:var(--panel-alt);}
+  .lead-row.selected{background:var(--teal-dim);border-left:3px solid var(--teal);}
+  .avatar{width:38px;height:38px;border-radius:10px;background:var(--panel-alt);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;flex-shrink:0;position:relative;}
+  .chan-badge{position:absolute;bottom:-3px;right:-3px;width:16px;height:16px;border-radius:50%;border:2px solid var(--panel);display:flex;align-items:center;justify-content:center;font-size:8px;color:#fff;font-weight:700;}
+  .lead-row-body{flex:1;min-width:0;}
+  .lead-row-top{display:flex;justify-content:space-between;gap:8px;align-items:center;}
+  .lead-name{font-weight:600;font-size:13.5px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .lead-time{font-size:11px;color:var(--text-dim);flex-shrink:0;}
+  .lead-snippet{color:var(--text-muted);font-size:12.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .pill{font-size:10px;font-weight:600;padding:2px 8px;border-radius:20px;margin-top:6px;display:inline-block;}
+  .pill.new{background:var(--teal-dim);color:var(--teal);}
+  .map-badge{font-size:11px;font-weight:600;padding:3px 8px;border-radius:12px;background:rgba(255,255,255,0.02);color:var(--text-dim);}
+
+  .detail{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);}
+  .detail-empty{margin:auto;color:var(--text-dim);font-size:13.5px;text-align:center;}
+  
+  .detail-head{padding:16px 24px;background:var(--panel);border-bottom:1px solid var(--border);display:flex;gap:16px;align-items:center;}
+  .detail-actions{margin-left:auto;display:flex;gap:8px;align-items:center;}
+  
+  .detail-body{flex:1;overflow:hidden;display:grid;grid-template-columns:1fr 320px;}
+  .chat-pane{display:flex;flex-direction:column;overflow:hidden;border-right:1px solid var(--border);background:var(--bg);}
+  .timeline-stream{flex:1;overflow-y:auto;padding:20px 24px;}
+  
+  .reply-box-container{padding:16px 24px;background:var(--panel);border-top:1px solid var(--border);}
+  .reply-box-container textarea{width:100%;min-height:75px;background:var(--panel-alt);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);font-size:13px;resize:none;}
+  .reply-box-container textarea:focus{outline:none;border-color:var(--teal);}
+
+  .profile-sidebar{overflow-y:auto;padding:20px;background:var(--panel);display:flex;flex-direction:column;gap:16px;}
+  .field-card{background:var(--panel-alt);border:1px solid var(--border);border-radius:10px;padding:14px;}
+  .field-card h3{font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);margin:0 0 10px;font-family:'Inter';font-weight:600;}
+  .field-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;font-size:13px;border-bottom:1px solid var(--border);}
+  .field-row:last-child{border-bottom:none;}
+  .field-row .k{color:var(--text-muted);}
+  select.status-select{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12.5px;}
+  
+  .timeline{position:relative;padding-left:8px;}
+  .tl-item{display:flex;gap:12px;padding-bottom:20px;position:relative;}
+  .tl-item:not(:last-child)::before{content:"";position:absolute;left:5px;top:16px;bottom:0;width:1px;background:var(--border);}
+  .tl-dot{width:10px;height:10px;border-radius:50%;margin-top:4px;flex-shrink:0;border:2px solid var(--bg);}
+  .tl-top{display:flex;justify-content:space-between;gap:8px;}
+  .tl-label{font-weight:600;font-size:13px;}
+  .tl-time{font-size:11px;color:var(--text-dim);flex-shrink:0;}
+  .tl-detail{color:var(--text-muted);font-size:12.5px;margin-top:3px;line-height:1.4;}
+  
+  .quick-actions{display:flex;flex-direction:column;gap:6px;}
+  .quick-actions button{width:100%;text-align:left;padding:8px 10px;justify-content:flex-start;}
+
+  .followups{flex:1;overflow-y:auto;padding:24px 32px;}
+  .fu-group{margin-bottom:26px;}
+  .fu-group h3{font-size:12px;text-transform:uppercase;color:var(--text-muted);margin:0 0 10px;}
+  .fu-row{display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px 16px;margin-bottom:8px;}
+  .fu-main{flex:1;min-width:0;}
+  .fu-main .name{font-weight:600;font-size:13.5px;}
+  .fu-main .action{color:var(--text-muted);font-size:12px;}
+  .fu-due{font-family:'IBM Plex Mono';font-size:11.5px;padding:3px 9px;border-radius:6px;flex-shrink:0;}
+  .fu-actions{display:flex;gap:6px;position:relative;}
+
+  .settings-view{flex:1;overflow-y:auto;padding:24px 32px;max-width:800px;}
+  .dash-stat-card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:20px 24px;margin-bottom:24px;display:flex;gap:32px;flex-wrap:wrap;}
+  .dash-stat-label{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;}
+  .dash-stat-value{font-size:28px;font-weight:700;font-family:'Space Grotesk';margin-top:4px;}
+  .add-lead-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px;}
+  .leads-view{flex:1;overflow-y:auto;padding:24px 32px;}
+  .lead-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px 18px;margin-bottom:8px;display:flex;align-items:center;gap:14px;}
+  .lead-card-main{flex:1;min-width:0;}
+  .lead-card-main .name{font-weight:600;font-size:13.5px;}
+  .lead-card-main .meta{color:var(--text-muted);font-size:12px;margin-top:2px;}
+  .status-pill{font-size:10px;font-weight:600;padding:3px 8px;border-radius:20px;flex-shrink:0;}
+  .status-pill.status-new{background:var(--teal-dim);color:var(--teal);}
+  .status-pill.status-busy{background:var(--amber-dim);color:var(--amber);}
+  .status-pill.status-interested{background:rgba(45,212,191,0.14);color:var(--teal);}
+  .status-pill.status-qualified{background:rgba(139,143,247,0.16);color:#8B8FF7;}
+  .status-pill.status-not-answer{background:var(--amber-dim);color:var(--amber);}
+  .status-pill.status-not-interested{background:var(--danger-dim);color:var(--danger);}
+  
+  .qbtn{border:1px solid var(--border);background:var(--panel-alt);color:var(--text-muted);font-size:11px;font-weight:600;padding:6px 10px;border-radius:7px;flex-shrink:0;white-space:nowrap;}
+  .qbtn:hover{background:var(--panel-hover);color:var(--text);}
+  .qbtn.contacted-btn{background:var(--teal);color:#08251F;border-color:var(--teal);}
+  .qbtn.contacted-btn:hover{background:#3EE0CC;}
+  .qbtn.called-red{background:var(--danger) !important;color:#fff !important;border-color:var(--danger) !important;}
+
+  /* Dropdown container styling next to the called button */
+  .called-dropdown-menu {
+    position: absolute;
+    right: 0;
+    top: 100%;
+    margin-top: 4px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    z-index: 100;
+    min-width: 150px;
+    display: flex;
+    flex-direction: column;
+    padding: 4px 0;
+  }
+  .called-dropdown-item {
+    padding: 8px 12px;
+    font-size: 12px;
+    color: var(--text);
+    background: transparent;
+    border: none;
+    text-align: left;
+    cursor: pointer;
+  }
+  .called-dropdown-item:hover {
+    background: var(--panel-hover);
+  }
+
+  .followup-progress{font-family:'IBM Plex Mono';font-size:11px;color:var(--text-muted);flex-shrink:0;}
+  .integration-card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin-bottom:14px;display:flex;align-items:center;gap:16px;}
+  .chan-icon{width:42px;height:42px;border-radius:11px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:15px;flex-shrink:0;}
+  .integration-info{flex:1;}
+  .integration-info h4{margin:0 0 3px;font-size:14.5px;}
+  .integration-info p{margin:0;color:var(--text-muted);font-size:12px;}
+  .integration-info input{margin-top:8px;width:220px;background:var(--panel-alt);border:1px solid var(--border);border-radius:6px;padding:6px 9px;color:var(--text);font-size:12px;}
+  .template-box{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:20px;margin-top:20px;}
+  textarea{width:100%;background:var(--panel-alt);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:10px 12px;font-size:13px;}
+  .empty-hint{color:var(--text-dim);font-size:13px;padding:20px;text-align:center;}
+
+  @media (max-width: 860px){
+    .auth-box{width:90vw;max-width:360px;}
+    .app.active{display:flex;flex-direction:column-reverse;height:100dvh;}
+    .sidebar{flex-direction:row;align-items:center;padding:6px 4px;border-right:none;border-top:1px solid var(--border);overflow-x:auto;flex-shrink:0;}
+    .brand,.biz-name{display:none;}
+    .nav-item{flex-direction:column;gap:2px;flex:1;min-width:64px;text-align:center;justify-content:center;font-size:11px;padding:8px 4px;min-height:44px;}
+    .main{flex:1;min-height:0;}
+    #view-inbox{flex-direction:column;}
+    .inbox-list{width:100%;max-height:38vh;border-right:none;border-bottom:1px solid var(--border);}
+    .detail{min-height:0;}
+    .detail-body{grid-template-columns:1fr;}
+    .detail-head{flex-wrap:wrap;}
+    .detail-actions{margin-left:0;width:100%;}
+    .lead-card,.fu-row{flex-wrap:wrap;}
+    .lead-card .lead-card-main,.fu-row .fu-main{min-width:150px;}
+    .dash-stat-card{gap:20px;padding:16px;}
+    .dash-stat-value{font-size:24px;}
+    .add-lead-grid{grid-template-columns:1fr;}
+    .integration-card{flex-wrap:wrap;}
+    .integration-info input{width:100%;}
+    .settings-view,.leads-view,.followups{padding:16px;}
+  }
+</style>
+</head>
+
+<body>
+
+<div id="authScreen">
+  <div class="auth-box">
+    <h1 id="authTitle">Create your account</h1>
+    <div class="sub" id="authSub">Set up Threadline for your business</div>
+    <div class="error-msg" id="authError"></div>
+    <input id="businessNameInput" placeholder="Business name">
+    <input id="emailInput" placeholder="Email" type="email">
+    <input id="passwordInput" placeholder="Password" type="password">
+    <button class="btn btn-block" id="authSubmitBtn" onclick="submitAuth()">Create account</button>
+    <div class="switch-link" id="switchLink" onclick="toggleAuthMode()">Already have an account? Log in</div>   <div class="switch-link" id="adminLoginLink" onclick="toggleAdminLogin()">Administrator login</div>
+  </div>
+</div>
+
+<div id="adminScreen">
+  <div class="admin-wrap">
+    <div class="admin-header">
+      <div>
+        <h1>Admin Dashboard</h1>
+        <div style="color:var(--text-muted);font-size:13px;margin-top:5px;">Manage registered Threadline CRM users</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-ghost" onclick="loadAdminUsers()">Refresh</button>
+        <button class="btn-ghost" style="color:var(--danger);" onclick="adminLogout()">Log out</button>
+      </div>
+    </div>
+
+    <div class="admin-stats">
+      <div class="admin-stat"><div class="admin-stat-label">Total Users</div><div id="adminTotalUsers" class="admin-stat-value">0</div></div>
+      <div class="admin-stat"><div class="admin-stat-label">Pending Users</div><div id="adminPendingUsers" class="admin-stat-value">0</div></div>
+      <div class="admin-stat"><div class="admin-stat-label">Approved Users</div><div id="adminApprovedUsers" class="admin-stat-value">0</div></div>
+      <div class="admin-stat"><div class="admin-stat-label">Rejected Users</div><div id="adminRejectedUsers" class="admin-stat-value">0</div></div>
+      <div class="admin-stat"><div class="admin-stat-label">Active Users</div><div id="adminActiveUsers" class="admin-stat-value">0</div></div>
+      <div class="admin-stat"><div class="admin-stat-label">New Registrations Today</div><div id="adminNewToday" class="admin-stat-value">0</div></div>
+    </div>
+
+    <div class="admin-toolbar">
+      <div><b>Registered Users</b><div id="adminUserCount" class="admin-user-meta"></div></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <label style="font-size:12px;color:var(--text-muted);">Active period</label>
+        <select id="adminActivePeriod" class="admin-filter" onchange="renderAdminDashboard()">
+          <option value="24">Last 24 hours</option>
+          <option value="168" selected>Last 7 days</option>
+          <option value="720">Last 30 days</option>
+        </select>
+        <select id="adminStatusFilter" class="admin-filter" onchange="renderAdminDashboard()">
+          <option value="all">All statuses</option>
+          <option value="pending">Pending</option>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
+          <option value="disabled">Disabled</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="admin-card">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+        <div id="adminMessage" style="color:var(--text-muted);font-size:12px;"></div>
+      </div>
+      <div style="overflow:auto;">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Business</th>
+              <th>Email</th>
+              <th>Registered</th>
+              <th>Last Login</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="adminUsersBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="adminUserModal" class="admin-modal" onclick="if(event.target===this) closeAdminUserModal()">
+  <div class="admin-modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+      <div><h2 style="margin:0;font-size:20px;">User / Business Details</h2><div id="adminModalSubtitle" class="admin-user-meta"></div></div>
+      <button class="btn-ghost" onclick="closeAdminUserModal()">Close</button>
+    </div>
+    <div id="adminUserDetails" class="admin-detail-grid"></div>
+  </div>
+</div>
+
+<div class="app" id="app">
+  <div class="sidebar">
+    <div class="brand"><div class="brand-mark"></div><div class="brand-name">Threadline</div></div>
+    <button class="btn-ghost" id="themeToggleBtn" onclick="toggleTheme()" style="width:100%;margin-bottom:12px;">Light mode</button>
+    <button class="nav-item active" data-view="dashboard">Dashboard</button>
+    <button class="nav-item" data-view="leads">Leads</button>
+    <button class="nav-item" data-view="inbox">Inbox</button>
+    <button class="nav-item" data-view="followups">Follow-ups</button>
+    <button class="nav-item" data-view="settings">Settings</button>
+    <div class="biz-name"><b id="bizNameLabel"></b><span id="bizEmailLabel"></span>
+      <div class="logout-link" onclick="logout()">Log out</div>
+    </div>
+  </div>
+  <div class="main">
+    <div class="view active" id="view-dashboard">
+      <div class="followups">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+          <h1 style="margin:0 0 4px;">Dashboard</h1>
+          <button class="btn-ghost" id="refreshDashboardBtn" onclick="refreshNow()">Refresh</button>
+          <div id="lastRefreshed" style="color:var(--text-muted);font-size:12px;margin-left:8px;"> </div>
+        </div>
+        <div style="color:var(--text-muted);margin-bottom:20px;">Today's new leads, and everyone who's due a follow-up.</div>
+          <div id="immediateCallsBanner" style="margin-bottom:12px;"></div>
+        <div id="dashStatCard" class="dash-stat-card">
+          <div><div class="dash-stat-label">New leads today</div><div id="dashNewToday" class="dash-stat-value">—</div></div>
+          <div><div class="dash-stat-label">Interested today</div><div id="dashInterestedCount" class="dash-stat-value" style="color:var(--teal);">—</div></div>
+          <div><div class="dash-stat-label">Qualified</div><div id="dashQualifiedCount" class="dash-stat-value" style="color:#8B8FF7;">—</div></div>
+          <div><div class="dash-stat-label">Not answered today</div><div id="dashNotAnsweredCount" class="dash-stat-value" style="color:var(--amber);">—</div></div>
+          <div><div class="dash-stat-label">Not interested today</div><div id="dashNotInterestedCount" class="dash-stat-value" style="color:var(--danger);">—</div></div>
+          <div><div class="dash-stat-label">Active conversations</div><div id="dashActiveConvo" class="dash-stat-value">—</div></div>
+          <div><div class="dash-stat-label">Avg. response time</div><div id="dashResponseTime" class="dash-stat-value">—</div></div>
+          <div><div class="dash-stat-label">Follow-up period</div><div id="dashPeriod" class="dash-stat-value">—</div></div>
+          <div><div class="dash-stat-label">Due for follow-up</div><div id="dashDueCount" class="dash-stat-value" style="color:var(--amber);">—</div></div>
+        </div>
+        <h3 style="font-size:12px;text-transform:uppercase;color:var(--text-muted);margin:0 0 10px;">Leads that need follow-up</h3>
+        <div id="dashDueList"></div>
+      </div>
+    </div>
+    <div class="view" id="view-leads">
+      <div class="leads-view">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:4px;">
+          <h1 style="margin:0;">Leads</h1>
+          <div style="margin-left:auto;display:flex;gap:8px;">
+            <button class="btn-ghost" onclick="toggleAddLeadForm()">+ Add lead</button>
+            <button class="btn-ghost" onclick="document.getElementById('excelFileInput').click()">Import from Excel</button>
+            <button class="btn-ghost" onclick="exportLeadsCsv()" style="display:inline-flex;align-items:center;">📥 Export Leads</button>
+            <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleExcelImport(event)">
+          </div>
+        </div>
+        <div style="color:var(--text-muted);margin-bottom:16px;">Duplicate phone numbers are automatically skipped, whether added manually or imported.</div>
+
+        <div id="addLeadForm" style="display:none;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px 18px;margin-bottom:18px;">
+          <div class="add-lead-grid">
+            <input id="newLeadName" placeholder="Customer name *" style="background:var(--panel-alt);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);font-size:13px;">
+            <input id="newLeadPhone" placeholder="Phone number *" style="background:var(--panel-alt);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);font-size:13px;">
+            <input id="newLeadEmail" placeholder="Email (optional)" style="background:var(--panel-alt);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);font-size:13px;">
+          </div>
+          <textarea id="newLeadNotes" placeholder="Notes (optional)" style="min-height:50px;margin-bottom:10px;"></textarea>
+          <div style="display:flex;gap:8px;">
+            <button class="btn" style="width:auto;" onclick="submitNewLead()">Save lead</button>
+            <button class="btn-ghost" onclick="toggleAddLeadForm()">Cancel</button>
+          </div>
+        </div>
+
+        <div id="importSummary"></div>
+        <div id="leadsListBody"></div>
+      </div>
+    </div>
+    
+    <div class="view" id="view-inbox">
+      <div class="inbox-list" id="inboxList"></div>
+      <div class="detail" id="detailPanel">
+        <div class="detail-empty">Select a conversation from the list to view history and messages</div>
+      </div>
+    </div>
+    
+    <div class="view" id="view-followups">
+      <div class="followups">
+        <h1 style="margin:0 0 4px;">Follow-up reminders</h1>
+        <div style="color:var(--text-muted);margin-bottom:20px;">Everyone who needs a touch, grouped by urgency.</div>
+        <div id="fuGroups"></div>
+      </div>
+    </div>
+    <div class="view" id="view-settings">
+      <div class="settings-view">
+        <h1 style="margin:0 0 4px;">Integrations</h1>
+        <div style="color:var(--text-muted);margin-bottom:20px;">Connect WhatsApp, Facebook, and Instagram. Two ways to connect WhatsApp are offered below — pick per your compliance needs.</div>
+
+        <div class="template-box" style="margin-top:0;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+            <div class="chan-icon" style="background:var(--whatsapp);width:34px;height:34px;font-size:13px;">W</div>
+            <h3 style="margin:0;font-size:13px;color:var(--text);">WhatsApp — QR connect (alternative)</h3>
+            <span style="margin-left:auto;background:var(--danger-dim);color:var(--danger);font-size:10.5px;font-weight:600;padding:3px 8px;border-radius:20px;">Unofficial · ToS risk</span>
+          </div>
+          <div style="color:var(--text-muted);font-size:12px;margin-bottom:12px;">Links a real WhatsApp account the same way WhatsApp Web does. Not Meta's official API — the connected number can be banned by WhatsApp at any time with no appeal. The official option below doesn't carry this risk.</div>
+          <div id="qrConnectArea"></div>
+        </div>
+
+        <div class="template-box">
+          <h3 style="margin:0 0 4px;font-size:13px;color:var(--text-muted);">Official channels</h3>
+          <div style="color:var(--text-muted);font-size:12px;margin-bottom:12px;">WhatsApp Business Platform, Facebook Lead Ads, Instagram — connect via Meta's supported APIs.</div>
+        </div>
+        <div id="integrationCards"></div>
+
+        <div class="template-box">
+          <h3 style="margin:0 0 10px;font-size:13px;color:var(--text-muted);">Follow-up period</h3>
+          <div style="color:var(--text-muted);font-size:12.5px;margin-bottom:12px;">Configure up to 6 follow-up periods (days after capture or previous follow-up). Enter each period as a non-negative integer.</div>
+          <div id="followupScheduler" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;"></div>
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
+            <button class="btn-ghost" onclick="addFollowupSlot()">+ Add period</button>
+            <div style="color:var(--text-dim);font-size:12px;margin-left:auto;">Max 6 periods</div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;"><button class="btn" onclick="saveFollowupSchedule()">Save follow-up schedule</button></div>
+        </div>
+
+        <div class="template-box">
+          <h3 style="margin:0 0 10px;font-size:13px;color:var(--text-muted);">Staff</h3>
+          <div style="color:var(--text-muted);font-size:12.5px;margin-bottom:12px;">Add staff names so leads can be assigned to someone for follow-up.</div>
+          <div id="staffChips" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;"></div>
+          <div style="display:flex;gap:8px;">
+            <input id="newStaffName" placeholder="Staff name" style="flex:1;background:var(--panel-alt);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);font-size:13px;">
+            <button class="btn" style="width:auto;" onclick="addStaff()">Add</button>
+          </div>
+        </div>
+
+        <div class="template-box">
+          <h3 style="margin:0 0 10px;font-size:13px;color:var(--text-muted);">Automatic reply template</h3>
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+            <label style="color:var(--text-muted);font-size:13px;">Enable automatic replies</label>
+            <input type="checkbox" id="autoReplyEnabledCheckbox">
+          </div>
+          <div style="margin-bottom:10px;">
+            <label style="display:block;color:var(--text-muted);margin-bottom:6px;">Business WhatsApp number (optional)</label>
+            <input id="bizWhatsappNumber" placeholder="e.g. +94712345678 or 94712345678" style="width:100%;background:var(--panel-alt);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);font-size:13px;">
+          </div>
+          <textarea id="replyTemplate" style="width:100%;min-height:80px;background:var(--panel-alt);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);font-size:13px;"></textarea>
+          <div style="display:flex;justify-content:flex-end;margin-top:10px;"><button class="btn" style="width:auto;" onclick="saveTemplate()">Save template</button></div>
+        </div>
+
+        <div class="template-box">
+          <h3 style="margin:0 0 4px;font-size:13px;color:var(--text-muted);">Account</h3>
+          <div style="color:var(--text-muted);font-size:12.5px;margin-bottom:12px;">Signed in as <b id="settingsBizEmail" style="color:var(--text);"></b></div>
+          <button class="btn-ghost" style="color:var(--danger);border-color:var(--danger-dim);" onclick="logout()">Log out</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = window.location.origin; 
+let token = localStorage.getItem('threadline_token');
+let business = JSON.parse(localStorage.getItem('threadline_business') || 'null');
+let authMode = 'signup';
+let userRole = localStorage.getItem('threadline_role') || 'user';
+let leadsCache = [];
+let selectedId = null;
+let settings = { reply_template:'', followup_days:6, staff_list:[] };
+let refreshIntervalId = null;
+
+const CHANNELS = {
+  whatsapp:{label:'WhatsApp', color:'var(--whatsapp)', letter:'W'},
+  facebook:{label:'Facebook', color:'var(--facebook)', letter:'f'},
+  instagram:{label:'Instagram', color:'var(--instagram)', letter:'IG'},
+};
+
+function initials(name){ return (name||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase(); }
+function timeAgo(iso){
+  if(!iso) return '—';
+  const mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime())/60000));
+  if(mins < 60) return mins+'m ago';
+  if(mins < 1440) return Math.floor(mins/60)+'h ago';
+  return Math.floor(mins/1440)+'d ago';
+}
+function fmtDue(iso){
+  if(!iso) return {text:'not set', cls:''};
+  const mins = Math.round((new Date(iso).getTime() - Date.now())/60000);
+  if(mins < 0) return {text: Math.abs(Math.round(mins/60))+'h overdue', cls:'overdue'};
+  if(mins < 60) return {text:'in '+mins+'m', cls:'due'};
+  if(mins < 1440) return {text:'in '+Math.round(mins/60)+'h', cls:'due'};
+  return {text:'in '+Math.round(mins/1440)+'d', cls:''};
+}
+function formatResponseTime(mins){
+  if(mins === null || mins === undefined) return '—';
+  if(mins < 60) return mins+'m';
+  if(mins < 1440) return Math.round(mins/60)+'h';
+  return Math.round(mins/1440)+'d';
+}
+
+async function api(path, opts={}){
+  const res = await fetch(API + path, {
+    ...opts,
+    headers: { 'Content-Type':'application/json', ...(token? {Authorization:'Bearer '+token}:{}), ...(opts.headers||{}) },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  const json = await res.json().catch(()=>({}));
+  if(res.status === 401){
+    localStorage.removeItem('threadline_token');
+    localStorage.removeItem('threadline_business');
+    alert('Your session has expired or is no longer valid. Please log in again.');
+    location.reload();
+    throw new Error('Session invalid — reloading');
+  }
+  if(!res.ok) throw new Error(json.error || 'Request failed');
+  return json;
+}
+
+function toggleAuthMode(){
+  if(authMode === 'admin') authMode = 'login';
+  else authMode = authMode === 'signup' ? 'login' : 'signup';
+
+  document.getElementById('authTitle').textContent = authMode==='signup' ? 'Create your account' : 'Welcome back';
+  document.getElementById('authSub').textContent = authMode==='signup' ? 'Set up Threadline for your business' : 'Log in to your dashboard';
+  document.getElementById('authSubmitBtn').textContent = authMode==='signup' ? 'Create account' : 'Log in';
+  document.getElementById('switchLink').textContent = authMode==='signup' ? 'Already have an account? Log in' : "Don't have an account? Sign up";
+  document.getElementById('businessNameInput').style.display = authMode==='signup' ? 'block' : 'none';
+  document.getElementById('adminLoginLink').textContent = 'Administrator login';
+  document.getElementById('authError').textContent = '';
+}
+
+function toggleAdminLogin(){
+  authMode = 'admin';
+  document.getElementById('authTitle').textContent = 'Administrator login';
+  document.getElementById('authSub').textContent = 'Sign in to manage registered users';
+  document.getElementById('authSubmitBtn').textContent = 'Admin login';
+  document.getElementById('businessNameInput').style.display = 'none';
+  document.getElementById('switchLink').textContent = 'Back to user login';
+  document.getElementById('switchLink').onclick = () => {
+    authMode = 'login';
+    document.getElementById('authTitle').textContent = 'Welcome back';
+    document.getElementById('authSub').textContent = 'Log in to your dashboard';
+    document.getElementById('authSubmitBtn').textContent = 'Log in';
+    document.getElementById('switchLink').textContent = "Don't have an account? Sign up";
+    document.getElementById('switchLink').onclick = toggleAuthMode;
+    document.getElementById('adminLoginLink').textContent = 'Administrator login';
+    document.getElementById('authError').textContent = '';
+  };
+  document.getElementById('adminLoginLink').textContent = '';
+  document.getElementById('authError').textContent = '';
+}
+
+async function submitAuth(){
+  const businessName = document.getElementById('businessNameInput').value.trim();
+  const email = document.getElementById('emailInput').value.trim();
+  const password = document.getElementById('passwordInput').value;
+  const errEl = document.getElementById('authError');
+  errEl.textContent = '';
+
+  try{
+    if(authMode === 'admin'){
+      const data = await api('/api/admin/login', {method:'POST', body:{email, password}});
+      token = data.token;
+      userRole = 'admin';
+      localStorage.setItem('threadline_token', token);
+      localStorage.setItem('threadline_role', 'admin');
+      localStorage.removeItem('threadline_business');
+      enterAdminApp();
+      return;
+    }
+
+    const path = authMode==='signup' ? '/api/auth/signup' : '/api/auth/login';
+    const body = authMode==='signup' ? {businessName, email, password} : {email, password};
+    const data = await api(path, {method:'POST', body});
+
+    if(authMode === 'signup' && data.pendingApproval){
+      errEl.style.color = 'var(--teal)';
+      errEl.textContent = data.message;
+      document.getElementById('emailInput').value = '';
+      document.getElementById('passwordInput').value = '';
+      return;
+    }
+
+    token = data.token;
+    userRole = 'user';
+    business = {id:data.businessId, name:data.businessName, email:data.email, userId:data.userId, status:data.status};
+    localStorage.setItem('threadline_token', token);
+    localStorage.setItem('threadline_role', 'user');
+    localStorage.setItem('threadline_business', JSON.stringify(business));
+    enterApp();
+  }catch(e){
+    errEl.style.color = 'var(--danger)';
+    errEl.textContent = e.message;
+  }
+}
+
+function logout(){
+  localStorage.removeItem('threadline_token');
+  localStorage.removeItem('threadline_business');
+  localStorage.removeItem('threadline_role');
+  location.reload();
+}
+
+function adminLogout(){
+  localStorage.removeItem('threadline_token');
+  localStorage.removeItem('threadline_business');
+  localStorage.removeItem('threadline_role');
+  location.reload();
+}
+
+async function enterAdminApp(){
+  document.getElementById('authScreen').style.display = 'none';
+  document.getElementById('app').classList.remove('active');
+  document.getElementById('adminScreen').classList.add('active');
+  await loadAdminUsers();
+}
+
+function formatDateValue(value){
+  if(!value) return '—';
+  const d = new Date(value);
+  if(Number.isNaN(d.getTime())) return value;
+  return d.toLocaleString();
+}
+
+async function loadAdminUsers(){
+  const msg = document.getElementById('adminMessage');
+  msg.textContent = 'Loading...';
+  try{
+    window.adminUsers = await api('/api/admin/users');
+    renderAdminDashboard();
+    msg.textContent = 'Updated just now';
+  }catch(e){
+    msg.textContent = e.message;
+  }
+}
+
+function renderAdminDashboard(){
+  const users = Array.isArray(window.adminUsers) ? window.adminUsers : [];
+  const periodHours = Number(document.getElementById('adminActivePeriod')?.value || 168);
+  const filter = document.getElementById('adminStatusFilter')?.value || 'all';
+  const now = Date.now();
+  const activeCutoff = now - periodHours * 60 * 60 * 1000;
+  const isActive = u => {
+    if(!u.last_login_at) return false;
+    const t = new Date(u.last_login_at).getTime();
+    return Number.isFinite(t) && t >= activeCutoff && u.status === 'approved';
+  };
+  const today = new Date();
+  const startToday = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+  const countStatus = status => users.filter(u => (u.status || 'pending') === status).length;
+
+  document.getElementById('adminTotalUsers').textContent = users.length;
+  document.getElementById('adminPendingUsers').textContent = countStatus('pending');
+  document.getElementById('adminApprovedUsers').textContent = countStatus('approved');
+  document.getElementById('adminRejectedUsers').textContent = countStatus('rejected');
+  document.getElementById('adminActiveUsers').textContent = users.filter(isActive).length;
+  document.getElementById('adminNewToday').textContent = users.filter(u => {
+    const t = new Date(u.created_at || '').getTime();
+    return Number.isFinite(t) && t >= startToday;
+  }).length;
+
+  const filtered = filter === 'all' ? users : users.filter(u => (u.status || 'pending') === filter);
+  document.getElementById('adminUserCount').textContent = `${filtered.length} of ${users.length} registered user${users.length === 1 ? '' : 's'}`;
+  const body = document.getElementById('adminUsersBody');
+  body.innerHTML = filtered.length ? filtered.map(u => {
+    const status = u.status || 'pending';
+    const primaryAction = status === 'pending' || status === 'rejected' || status === 'disabled'
+      ? `<button class="btn" style="padding:7px 10px;font-size:12px;" onclick="setUserStatus('${u.id}','approve')">Approve</button>` : '';
+    const rejectAction = status !== 'rejected' && status !== 'disabled'
+      ? `<button class="btn-ghost" style="padding:7px 10px;font-size:12px;color:var(--danger);" onclick="setUserStatus('${u.id}','reject')">Reject</button>` : '';
+    const disableAction = status === 'approved'
+      ? `<button class="btn-ghost" style="padding:7px 10px;font-size:12px;" onclick="setUserStatus('${u.id}','disable')">Disable</button>` : '';
+    const enableAction = status === 'disabled'
+      ? `<button class="btn" style="padding:7px 10px;font-size:12px;" onclick="setUserStatus('${u.id}','approve')">Enable</button>` : '';
+    return `<tr>
+      <td><b>${escapeHtml(u.business_name || '—')}</b><div class="admin-user-meta">${escapeHtml(u.business_id || '')}</div></td>
+      <td>${escapeHtml(u.email || '')}</td>
+      <td>${formatDateValue(u.created_at)}</td>
+      <td>${formatDateValue(u.last_login_at)}</td>
+      <td><span class="status-pill ${status}">${escapeHtml(status.toUpperCase())}</span></td>
+      <td><div class="admin-actions">
+        <button class="btn-ghost" style="padding:7px 10px;font-size:12px;" onclick="viewAdminUser('${u.id}')">View</button>
+        ${primaryAction}${rejectAction}${disableAction}${enableAction}
+      </div></td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="6" class="admin-empty">No users match this filter.</td></tr>';
+}
+
+async function setUserStatus(userId, action){
+  try{
+    const endpoint = action === 'disable' ? 'disable' : action;
+    await api(`/api/admin/users/${encodeURIComponent(userId)}/${endpoint}`, {method:'POST', body:{}});
+    await loadAdminUsers();
+  }catch(e){
+    alert(e.message);
+  }
+}
+
+function viewAdminUser(userId){
+  const u = (window.adminUsers || []).find(x => String(x.id) === String(userId));
+  if(!u) return;
+  const status = u.status || 'pending';
+  document.getElementById('adminModalSubtitle').textContent = u.business_name || u.email || '';
+  const details = [
+    ['Business name', u.business_name || '—'],
+    ['Email', u.email || '—'],
+    ['Status', status.toUpperCase()],
+    ['Registration date', formatDateValue(u.created_at)],
+    ['Last login', formatDateValue(u.last_login_at)],
+    ['Approved at', formatDateValue(u.approved_at)],
+    ['Rejected at', formatDateValue(u.rejected_at)],
+    ['Disabled at', formatDateValue(u.disabled_at)],
+    ['Business ID', u.business_id || '—'],
+    ['User ID', u.id || '—']
+  ];
+  document.getElementById('adminUserDetails').innerHTML = details.map(([label,value]) => `<div class="admin-detail"><div class="admin-detail-label">${escapeHtml(label)}</div><div class="admin-detail-value">${escapeHtml(value)}</div></div>`).join('');
+  document.getElementById('adminUserModal').classList.add('active');
+}
+
+function closeAdminUserModal(){
+  document.getElementById('adminUserModal').classList.remove('active');
+}
+
+function escapeHtml(value){
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[ch]));
+}
+
+async function enterApp(){
+  document.getElementById('authScreen').style.display = 'none';
+  document.getElementById('app').classList.add('active');
+  document.getElementById('bizNameLabel').textContent = business.name;
+  document.getElementById('bizEmailLabel').textContent = business.email;
+  document.getElementById('settingsBizEmail').textContent = business.email;
+  
+  try {
+    settings = await api('/api/me');
+  } catch(e) {
+    settings = { reply_template: '', followup_days: 6, staff_list: [] };
+  }
+  if(!settings) settings = { reply_template: '', followup_days: 6, staff_list: [] };
+  if(!settings.reply_template) settings.reply_template = '';
+
+  await refreshAll();
+  renderIntegrations();
+  renderSettingsPanels();
+  
+  try {
+    pollQrStatus();
+  } catch(err) {
+    const qrArea = document.getElementById('qrConnectArea');
+    if(qrArea) qrArea.innerHTML = `<div class="empty-hint">QR connect feature requires backend support.</div>`;
+  }
+  if (refreshIntervalId) clearInterval(refreshIntervalId);
+  refreshIntervalId = setInterval(() => {
+    if (document.getElementById('app') && document.getElementById('app').classList.contains('active')) {
+      refreshAll().catch(() => {});
+    }
+  }, 8000);
+}
+
+async function refreshAll(){
+  leadsCache = await api('/api/leads');
+  renderInboxList();
+  renderFollowups();
+  renderDashboard();
+  renderLeadsListView();
+}
+
+async function refreshNow(){
+  const btn = document.getElementById('refreshDashboardBtn');
+  const stamp = document.getElementById('lastRefreshed');
+  if(btn) btn.disabled = true;
+  try{
+    await refreshAll();
+    if(stamp) stamp.textContent = 'Updated ' + new Date().toLocaleTimeString();
+  }catch(e){ console.error('Refresh failed', e); }
+  if(btn) setTimeout(()=>{ if(btn) btn.disabled = false; }, 800);
+}
+
+async function exportLeadsCsv(){
+  if (!token) {
+    alert('Please log in to export leads.');
+    return;
+  }
+  try {
+    const res = await fetch(`${API}/api/leads/export?token=${encodeURIComponent(token)}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) {
+      const json = await res.json().catch(() => ({}));
+      throw new Error(json.error || 'Export failed');
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'leads_export.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    alert(err.message || 'Could not export leads');
+  }
+}
+
+async function renderDashboard(){
+  const d = await api('/api/dashboard');
+  document.getElementById('dashNewToday').textContent = d.newLeadsToday;
+  document.getElementById('dashInterestedCount').textContent = d.interestedCount;
+  document.getElementById('dashQualifiedCount').textContent = d.qualifiedCount ?? 0;
+  document.getElementById('dashNotAnsweredCount').textContent = d.notAnsweredCount;
+  document.getElementById('dashNotInterestedCount').textContent = d.notInterestedCount ?? 0;
+  document.getElementById('dashActiveConvo').textContent = d.activeConversations;
+  document.getElementById('dashResponseTime').textContent = formatResponseTime(d.avgResponseMinutes);
+  document.getElementById('dashPeriod').textContent = (Array.isArray(settings.followup_schedule) ? settings.followup_schedule.join(',') + ' days' : ((settings.followup_days||6)+'d'));
+  
+  const immediate = (leadsCache || []).filter(l => l.requires_call === 1 || l.requires_call === '1');
+  const banner = document.getElementById('immediateCallsBanner');
+  if(immediate.length > 0){
+    banner.innerHTML = `<div style="background:linear-gradient(90deg,var(--amber-dim),var(--teal-dim));padding:12px 16px;border-radius:10px;border:1px solid var(--border);display:flex;align-items:center;gap:12px;">
+      <div style="font-weight:700;color:var(--text);">Immediate follow-up required</div>
+      <div style="color:var(--text-muted);">${immediate.length} new lead(s) need an urgent call.</div>
+      <div style="margin-left:auto;display:flex;gap:8px;">${immediate.slice(0,3).map(l=>`<button class=\"qbtn\" onclick=\"goToLead('${l.id}')\">${initials(l.name)} ${l.name}</button>`).join('')}</div>
+    </div>`;
+  } else {
+    banner.innerHTML = '';
+  }
+
+  const today = new Date().toDateString();
+  const dueList = (d.dueForFollowup || []).filter(l => {
+    if(!l.next_followup_at) return false;
+    const dueDate = new Date(l.next_followup_at);
+    return dueDate <= new Date() || dueDate.toDateString() === today;
+  });
+
+  document.getElementById('dashDueCount').textContent = dueList.length;
+  const listEl = document.getElementById('dashDueList');
+  
+  if(dueList.length === 0){
+    listEl.innerHTML = '<div class="empty-hint">Nobody is due for a follow-up today.</div>';
+    return;
+  }
+  
+  listEl.innerHTML = dueList.map(l=>{
+    const ch = CHANNELS[l.channel] || {label:l.channel, color:'#888', letter:'?'};
+    const due = fmtDue(l.next_followup_at);
+    const isCalledRed = l.status === 'Interested' || l.status === 'Qualified' || l.status === 'Not Interested' || l.status === 'Busy' || l.status === 'Not Answered' || l.called;
+    return `<div class="fu-row" onclick="goToLead('${l.id}')" style="cursor:pointer;">
+      <div class="avatar">${initials(l.name)}<div class="chan-badge" style="background:${ch.color}">${ch.letter}</div></div>
+      <div class="fu-main">
+        <div class="name">${l.name}</div>
+        <div class="action mono">${formatPhoneDisplay(l.phone)} · ${l.assigned_staff ? 'Assigned to '+l.assigned_staff : 'Unassigned'}</div>
+      </div>
+      <div class="fu-due" style="background:${due.cls==='overdue'?'var(--danger-dim)':'var(--amber-dim)'};color:${due.cls==='overdue'?'var(--danger)':'var(--amber)'}">${due.text}</div>
+      <div class="fu-actions" onclick="event.stopPropagation()">
+        ${waBtnHtml(l.phone)}
+        <button class="btn-ghost" onclick="logCall('${l.id}','${l.phone||''}')">Call</button>
+        <button class="qbtn contacted-btn ${isCalledRed ? 'called-red' : ''}" id="dash-called-btn-${l.id}" onclick="toggleCalledDropdown(event, '${l.id}')">✓ Called</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function goToLead(id){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-inbox').classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active', n.dataset.view==='inbox'));
+  selectLead(id);
+}
+
+function renderSettingsPanels(){
+  renderStaffChips();
+  document.getElementById('replyTemplate').value = settings.reply_template || '';
+  const cb = document.getElementById('autoReplyEnabledCheckbox');
+  if (cb) cb.checked = settings.auto_reply_enabled === true || settings.auto_reply_enabled === 1 || settings.auto_reply_enabled === '1';
+  const wp = document.getElementById('bizWhatsappNumber');
+  if (wp) wp.value = settings.whatsapp_number || '';
+  renderFollowupScheduler();
+}
+
+function renderFollowupScheduler(){
+  const container = document.getElementById('followupScheduler');
+  if(!container) return;
+  const schedule = Array.isArray(settings.followup_schedule) ? settings.followup_schedule.slice() : [];
+  if(schedule.length === 0) schedule.push(settings.followup_days || 6);
+  container.innerHTML = schedule.map((d, idx)=>{
+    return `<div style="display:flex;gap:8px;align-items:center;">
+      <div style="width:24px;color:var(--text-muted);font-size:12px;">${idx+1}.</div>
+      <input type="number" min="0" id="fu_slot_${idx}" value="${Number(d)}" style="width:120px;background:var(--panel-alt);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);font-size:13px;">
+      <div style="color:var(--text-dim);font-size:12px;">days</div>
+      <button class="btn-ghost" onclick="removeFollowupSlot(${idx})" style="margin-left:auto;">Remove</button>
+    </div>`;
+  }).join('');
+}
+
+function addFollowupSlot(){
+  const schedule = Array.isArray(settings.followup_schedule) ? settings.followup_schedule.slice() : [];
+  if(schedule.length >= 6) return alert('Maximum of 6 follow-up periods allowed');
+  schedule.push( (schedule.length>0? Number(schedule[schedule.length-1]||6) : 6) );
+  settings.followup_schedule = schedule;
+  renderFollowupScheduler();
+}
+
+function removeFollowupSlot(idx){
+  const schedule = Array.isArray(settings.followup_schedule) ? settings.followup_schedule.slice() : [];
+  schedule.splice(idx,1);
+  settings.followup_schedule = schedule;
+  renderFollowupScheduler();
+}
+
+async function saveFollowupSchedule(){
+  const container = document.getElementById('followupScheduler');
+  if(!container) return;
+  const inputs = Array.from(container.querySelectorAll('input[type="number"]'));
+  const vals = inputs.map(i=> Math.max(0, Math.floor(Number(i.value)||0)) ).slice(0,6);
+  if(vals.length === 0) return alert('Add at least one follow-up period');
+  try{
+    settings = await api('/api/me', { method:'PATCH', body: { followupSchedule: vals } });
+    alert('Follow-up schedule saved');
+    renderFollowupScheduler();
+    await refreshAll();
+  }catch(err){ alert(err.message || 'Failed to save follow-up schedule'); }
+}
+
+function renderStaffChips(){
+  const el = document.getElementById('staffChips');
+  const staff = settings?.staff_list || [];
+  if(staff.length===0){ el.innerHTML = '<span style="color:var(--text-dim);font-size:12.5px;">No staff added yet.</span>'; return; }
+  el.innerHTML = staff.map(name => `
+    <span style="background:var(--panel-alt);border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12.5px;display:inline-flex;align-items:center;gap:8px;">
+      ${name} <span style="cursor:pointer;color:var(--danger);" onclick="removeStaff('${name.replace(/'/g,"\\'")}')">✕</span>
+    </span>`).join('');
+}
+
+async function addStaff() {
+  const input = document.getElementById('newStaffName');
+  if (!input) return;
+  const name = input.value.trim();
+  if (!name) return;
+  const staff = settings?.staff_list || [];
+  if (staff.includes(name)) { input.value = ''; return; }
+  const newList = [...staff, name];
+  try {
+    settings = await api('/api/me', { method: 'PATCH', body: { staffList: newList } });
+    input.value = '';
+    renderStaffChips();
+  } catch (err) { console.error('Failed to add staff:', err); }
+}
+
+async function removeStaff(name) {
+  const staff = settings?.staff_list || [];
+  const newList = staff.filter(s => s !== name);
+  try {
+    settings = await api('/api/me', { method: 'PATCH', body: { staffList: newList } });
+    renderStaffChips();
+  } catch (err) { console.error('Failed to remove staff:', err); }
+}
+
+async function saveTemplate() {
+  const textarea = document.getElementById('replyTemplate');
+  if (!textarea) return;
+  const templateText = textarea.value;
+  const cb = document.getElementById('autoReplyEnabledCheckbox');
+  const autoEnabled = cb ? !!cb.checked : undefined;
+  const wpInput = document.getElementById('bizWhatsappNumber');
+  const wpVal = wpInput ? wpInput.value.trim() : undefined;
+  try {
+    settings = await api('/api/me', { method: 'PATCH', body: { replyTemplate: templateText, autoReplyEnabled: autoEnabled, whatsappNumber: wpVal } });
+    alert('Automatic reply template saved successfully!');
+  } catch (err) { console.error('Failed to save template:', err); }
+}
+
+function renderInboxList(){
+  const el = document.getElementById('inboxList');
+  if(leadsCache.length===0){ el.innerHTML = '<div class="empty-hint">No leads yet. Connect a channel under Integrations, or send a test webhook.</div>'; return; }
+  el.innerHTML = leadsCache.map(l=>{
+    const ch = CHANNELS[l.channel] || {label:l.channel, color:'#888', letter:'?'};
+    return `<div class="lead-row ${l.id===selectedId?'selected':''}" onclick="selectLead('${l.id}')">
+      <div class="avatar">${initials(l.name)}<div class="chan-badge" style="background:${ch.color}">${ch.letter}</div></div>
+      <div class="lead-row-body">
+        <div class="lead-row-top"><span class="lead-name">${l.name}</span><span class="lead-time">${timeAgo(l.captured_at)}</span></div>
+        <div class="lead-snippet">${l.last_message||''}</div>
+        <div style="display:flex;gap:6px;align-items:center;margin-top:6px;">
+          <span class="pill new">${l.status}</span>
+          <span class="pill" style="background:var(--panel-alt);color:var(--text-dim);font-weight:600;padding:2px 6px;">Msgs: ${l.message_count || 0}</span>
+          ${l.mapping_file ? `<span class="map-badge">Mapped via ${l.mapping_file}</span>` : ''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function selectLead(id){
+  selectedId = id;
+  renderInboxList();
+  const lead = await api('/api/leads/'+id);
+  renderDetail(lead);
+}
+
+function tlDotColor(channel){
+  if(channel==='whatsapp') return 'var(--whatsapp)';
+  if(channel==='facebook') return 'var(--facebook)';
+  if(channel==='instagram') return 'var(--instagram)';
+  if(channel==='call') return 'var(--amber)';
+  return 'var(--text-dim)';
+}
+
+function renderDetail(l){
+  const panel = document.getElementById('detailPanel');
+  const ch = CHANNELS[l.channel] || {label:l.channel, color:'#888', letter:'?'};
+  const due = fmtDue(l.next_followup_at);
+  const staffList = settings?.staff_list || [];
+  const historyList = l?.history || [];
+
+  panel.innerHTML = `
+    <div class="detail-head">
+      <div class="avatar" style="width:42px;height:42px;border-radius:10px;font-size:15px;">${initials(l.name)}<div class="chan-badge" style="background:${ch.color}">${ch.letter}</div></div>
+      <div>
+        <h2 style="margin:0 0 2px;font-size:16px;">${l.name}</h2>
+        <div class="mono" style="color:var(--text-muted);font-size:12px;">${formatPhoneDisplay(l.phone)} · captured via ${ch.label}${l.mapping_file?` · mapped via ${l.mapping_file}`:''}</div>
+      </div>
+      <div class="detail-actions">
+        ${waBtnHtml(l.phone, 'btn-ghost')}
+        <button class="btn-ghost" onclick="logCall('${l.id}','${l.phone||''}')">Call</button>
+      </div>
+    </div>
+    <div class="detail-body">
+      <div class="chat-pane">
+        <div class="timeline-stream">
+          <div class="timeline">
+            ${historyList.map(h=>`
+              <div class="tl-item">
+                <div class="tl-dot" style="background:${tlDotColor(h.channel)}"></div>
+                <div style="flex:1;">
+                  <div class="tl-top"><span class="tl-label">${h.label}</span><span class="tl-time mono">${timeAgo(h.created_at)}</span></div>
+                  <div class="tl-detail">${h.detail||''}</div>
+                </div>
+              </div>`).join('')}
+          </div>
+        </div>
+        ${l.channel === 'whatsapp' ? `
+        <div class="reply-box-container">
+          <textarea id="whatsappReply-${l.id}" placeholder="Type your WhatsApp reply to ${l.name}..."></textarea>
+          <div style="display:flex;justify-content:flex-end;margin-top:8px;">
+            <button class="btn" onclick="sendLeadWhatsAppReply('${l.id}')">Send WhatsApp Reply</button>
+          </div>
+        </div>
+        ` : ''}
+      </div>
+
+      <div class="profile-sidebar">
+        <div class="field-card">
+          <h3>Lead Details</h3>
+          <div class="field-row"><span class="k">Phone</span><span class="mono">${formatPhoneDisplay(l.phone || l.sender_id || l.id)}</span></div>
+          <div class="field-row"><span class="k">Captured</span><span>${timeAgo(l.captured_at)}</span></div>
+          <div class="field-row"><span class="k">Status</span><span>
+            <select class="status-select" onchange="changeStatus('${l.id}', this.value)">
+              ${['New','Busy','Interested','Qualified','Not Answered','Not Interested'].map(s=>`<option ${s===l.status?'selected':''}>${s}</option>`).join('')}
+            </select></span></div>
+          <div class="field-row"><span class="k">Assigned staff</span><span>
+            <select class="status-select" onchange="assignStaff('${l.id}', this.value)">
+              <option value="" ${!l.assigned_staff?'selected':''}>Unassigned</option>
+              ${staffList.map(s=>`<option ${s===l.assigned_staff?'selected':''}>${s}</option>`).join('')}
+            </select></span></div>
+          <div class="field-row"><span class="k">Next follow-up</span><span style="color:${due.cls==='overdue'?'var(--danger)':due.cls==='due'?'var(--amber)':'var(--text)'}">${due.text}</span></div>
+          <div class="field-row"><span class="k">Messages</span><span class="mono">${l.message_count || 0}</span></div>
+        </div>
+
+        <div class="field-card">
+          <h3>Quick Actions</h3>
+          <div class="quick-actions">
+            <button class="btn-ghost" onclick="setReminder('${l.id}')">⏰ Snooze follow-up (+1h)</button>
+            <button class="btn-ghost" onclick="bumpFollowupClick('${l.id}')">📈 Advance stage</button>
+            <button class="btn-ghost" onclick="logCall('${l.id}','${l.phone||''}')">📞 Log &amp; Call Customer</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function digitsOnly(phone){ return (phone||'').replace(/[^\d+]/g,'').replace(/(?!^)\+/g,''); }
+function formatPhoneDisplay(phone){
+  const digits = (phone || '').replace(/\D/g, '');
+  if (!digits) return '—';
+  if (digits.startsWith('94') && digits.length === 11) {
+    return `+${digits.slice(0,2)} ${digits.slice(2,4)} ${digits.slice(4,7)} ${digits.slice(7)}`.trim();
+  }
+  if (digits.length === 9) {
+    return `+94 ${digits.slice(0,2)} ${digits.slice(2,5)} ${digits.slice(5)}`;
+  }
+  if (digits.length === 10) {
+    return `+${digits.slice(0,2)} ${digits.slice(2,5)} ${digits.slice(5,8)} ${digits.slice(8)}`;
+  }
+  return `+${digits}`;
+}
+function waLink(phone){ const d = digitsOnly(phone).replace('+',''); return d ? `https://wa.me/${d}` : null; }
+function telLink(phone){ const d = digitsOnly(phone); return d ? `tel:${d}` : null; }
+function waBtnHtml(phone, cls){
+  const link = waLink(phone);
+  if(!link) return `<button class="${cls||'btn-ghost'}" disabled title="No phone number">WhatsApp</button>`;
+  return `<a class="${cls||'btn-ghost'}" href="${link}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="text-decoration:none;"><span style="color:var(--whatsapp);">●</span> WhatsApp</a>`;
+}
+
+async function logCall(id, phone){
+  const now = new Date().toISOString();
+  await api(`/api/leads/${id}/history`, {method:'POST', body:{type:'call', channel:'call', label:'Outbound call logged', detail:'Call logged manually just now'}});
+  await api(`/api/leads/${id}`, {method:'PATCH', body:{nextFollowupAt: null, lastContactedAt: now, called: true}});
+
+  const btnEl = document.getElementById(`called-btn-${id}`) || document.getElementById(`dash-called-btn-${id}`);
+  if(btnEl) btnEl.classList.add('called-red');
+
+  await refreshAll();
+  renderDashboard();
+  if(document.getElementById('view-inbox').classList.contains('active')) selectLead(id);
+  
+  const link = telLink(phone);
+  if(link){ window.location.href = link; }
+  else { alert('No phone number on file for this lead.'); }
+}
+
+// Inline custom dropdown implementation when clicking "✓ Called"
+function toggleCalledDropdown(event, id) {
+  event.stopPropagation();
+  
+  // Close any existing opened dropdowns first
+  document.querySelectorAll('.called-dropdown-menu').forEach(menu => menu.remove());
+
+  const container = event.currentTarget.parentElement;
+  
+  const dropdown = document.createElement('div');
+  dropdown.className = 'called-dropdown-menu';
+  
+  const statuses = ['Busy', 'Not Answered', 'Interested', 'Qualified', 'Not Interested'];
+  
+  statuses.forEach(status => {
+    const item = document.createElement('button');
+    item.className = 'called-dropdown-item';
+    item.textContent = status;
+    item.onclick = async (e) => {
+      e.stopPropagation();
+      dropdown.remove();
+      await executeMarkContacted(id, status);
+    };
+    dropdown.appendChild(item);
+  });
+
+  container.appendChild(dropdown);
+
+  // Close dropdown if clicked outside
+  const closeDropdown = (e) => {
+    if (!dropdown.contains(e.target)) {
+      dropdown.remove();
+      document.removeEventListener('click', closeDropdown);
+    }
+  };
+  setTimeout(() => document.addEventListener('click', closeDropdown), 0);
+}
+
+async function executeMarkContacted(id, selectedStatus){
+  const now = new Date().toISOString();
+  await api(`/api/leads/${id}/history`, {method:'POST', body:{type:'call', channel:'call', label:'Outbound call logged', detail:`Call marked as ${selectedStatus}`}});
+  
+  if(selectedStatus) {
+    await changeStatus(id, selectedStatus, true);
+  } else {
+    await api(`/api/leads/${id}`, {method:'PATCH', body:{ called: true }});
+  }
+
+  // Make the called button red
+  const btnEl = document.getElementById(`called-btn-${id}`) || document.getElementById(`dash-called-btn-${id}`);
+  if(btnEl) btnEl.classList.add('called-red');
+
+  await refreshAll();
+  renderDashboard();
+}
+
+async function changeStatus(id, val, isCalledAction = false){
+  let payload = { status: val, called: true };
+  if (val === 'Interested') payload.nextFollowupAt = null;
+  await api(`/api/leads/${id}`, {method:'PATCH', body: payload});
+
+  // Make the called button red when a status is selected from the dropdown
+  const btnEl = document.getElementById(`called-btn-${id}`) || document.getElementById(`dash-called-btn-${id}`);
+  if(btnEl) btnEl.classList.add('called-red');
+
+  await refreshAll(); 
+  renderDashboard();
+  if(selectedId === id && !isCalledAction) selectLead(id);
+}
+
+async function assignStaff(id, val){
+  await api(`/api/leads/${id}`, {method:'PATCH', body:{assignedStaff: val || null}});
+  await refreshAll(); selectLead(id);
+}
+
+async function bumpFollowupClick(id){
+  try{
+    await fetch(API + `/api/leads/${id}/bump`, { method: 'POST', headers: { 'Content-Type':'application/json', ...(token? {Authorization:'Bearer '+token}:{}) } });
+    await refreshAll();
+    renderDashboard();
+    selectLead(id);
+  }catch(err){ console.error('Failed to bump follow-up:', err); }
+}
+
+async function setReminder(id){
+  await api(`/api/leads/${id}`, {method:'PATCH', body:{nextFollowupAt: new Date(Date.now()+3600*1000).toISOString()}});
+  await refreshAll(); selectLead(id);
+}
+
+async function sendLeadWhatsAppReply(id){
+  const input = document.getElementById(`whatsappReply-${id}`);
+  const message = (input?.value || '').trim();
+  if (!message) { alert('Type a WhatsApp message before sending.'); return; }
+  try {
+    const res = await api(`/api/leads/${id}/whatsapp-reply`, { method: 'POST', body: { message } });
+    if (input) input.value = '';
+    await refreshAll();
+    if (selectedId === id) selectLead(id);
+    if (res && res.success) { alert('WhatsApp reply sent.'); }
+  } catch (err) { alert(err.message || 'Failed to send WhatsApp reply'); }
+}
+
+async function renderFollowups(){
+  const groups = await api('/api/followups');
+  const defs = [{key:'overdue',label:'Overdue',color:'var(--danger)'},{key:'today',label:'Due today',color:'var(--amber)'},{key:'upcoming',label:'Upcoming',color:'var(--teal)'}];
+  document.getElementById('fuGroups').innerHTML = defs.map(g=>{
+    const items = groups[g.key]||[];
+    if(items.length===0) return '';
+    return `<div class="fu-group"><h3>${g.label} (${items.length})</h3>${items.map(l=>{
+      const ch = CHANNELS[l.channel]||{color:'#888',letter:'?'};
+      const due = fmtDue(l.next_followup_at);
+      const isCalledRed = l.status === 'Interested' || l.status === 'Qualified' || l.status === 'Not Interested' || l.status === 'Busy' || l.status === 'Not Answered' || l.called;
+        return `<div class="fu-row">
+        <div class="avatar">${initials(l.name)}<div class="chan-badge" style="background:${ch.color}">${ch.letter}</div></div>
+        <div class="fu-main"><div class="name">${l.name}</div><div class="action mono">${l.status} · ${formatPhoneDisplay(l.phone)}</div></div>
+          <div class="fu-due" style="background:${due.cls==='overdue'?'var(--danger-dim)':'var(--amber-dim)'};color:${due.cls==='overdue'?'var(--danger)':'var(--amber)'}">${due.text}${l.requires_call==1||l.requires_call==='1' ? ' · Immediate' : ''}</div>
+        <div class="fu-actions">${waBtnHtml(l.phone)}<button class="btn-ghost" onclick="logCall('${l.id}','${l.phone||''}')">Call</button><button class="qbtn contacted-btn ${isCalledRed ? 'called-red' : ''}" id="called-btn-${l.id}" onclick="toggleCalledDropdown(event, '${l.id}')">✓ Called</button></div>
+      </div>`;
+    }).join('')}</div>`;
+  }).join('') || '<div class="empty-hint">No follow-ups scheduled yet.</div>';
+}
+
+let qrPollTimer = null;
+function renderQrArea(data){
+  const el = document.getElementById('qrConnectArea');
+  if(!el) return;
+  if(data.status === 'not_installed'){
+    el.innerHTML = `<div class="empty-hint">Not set up on this server yet.</div>`;
+  } else if(data.status === 'not_connected' || data.status === 'disconnected'){
+    el.innerHTML = `<button class="btn-ghost" onclick="startQrConnect()">Connect via QR code</button>`;
+  } else if(data.status === 'connecting'){
+    el.innerHTML = `<div class="empty-hint">Starting connection…</div>`;
+  } else if(data.status === 'waiting_scan'){
+    el.innerHTML = `
+      <div style="display:flex;align-items:center;gap:16px;">
+        <img src="${data.qrDataUrl}" style="width:180px;height:180px;border-radius:8px;background:#fff;padding:8px;">
+        <div style="font-size:12.5px;color:var(--text-muted);max-width:260px;">Open WhatsApp on your phone → Settings → Linked Devices → Link a Device, then scan this code.</div>
+      </div>`;
+  } else if(data.status === 'connected'){
+    el.innerHTML = `<div style="display:flex;align-items:center;gap:10px;">
+      <div style="display:flex;flex-direction:column;gap:2px;">
+        <span style="color:var(--whatsapp);font-weight:600;">Connected</span>
+        ${data.connectedPhone ? `<span style="color:var(--text-muted);font-size:12px;">WhatsApp number: ${data.connectedPhone.startsWith('+')?data.connectedPhone:'+'+data.connectedPhone}</span>` : ''}
+      </div>
+      <button class="btn-ghost" onclick="disconnectQr()">Disconnect</button>
+    </div>`;
+  }
+}
+
+async function pollQrStatus(){
+  try{
+    const data = await api('/api/whatsapp-qr/status');
+    renderQrArea(data);
+    if(data.status === 'waiting_scan' || data.status === 'connecting'){
+      qrPollTimer = setTimeout(pollQrStatus, 2000);
+    }
+  }catch(e){}
+}
+
+async function startQrConnect(){
+  clearTimeout(qrPollTimer);
+  document.getElementById('qrConnectArea').innerHTML = '<div class="empty-hint">Starting…</div>';
+  try{
+    const data = await api('/api/whatsapp-qr/start', {method:'POST'});
+    if(data.status === 'not_installed'){ renderQrArea(data); } else { pollQrStatus(); }
+  }catch(e){
+    document.getElementById('qrConnectArea').innerHTML = `<div class="empty-hint" style="color:var(--danger);">${e.message}</div>`;
+  }
+}
+
+async function disconnectQr(){
+  clearTimeout(qrPollTimer);
+  await api('/api/whatsapp-qr/disconnect', {method:'POST'});
+  pollQrStatus();
+}
+
+function renderIntegrations(){
+  const channels = [
+    {key:'whatsapp', label:'WhatsApp Business Platform (official)', icon:'W', color:'var(--whatsapp)', hint:'WhatsApp phone_number_id', oauth:false},
+    {key:'facebook', label:'Facebook Lead Ads', icon:'f', color:'var(--facebook)', hint:'Facebook Page ID', oauth:true},
+    {key:'instagram', label:'Instagram', icon:'IG', color:'var(--instagram)', hint:'Instagram Account ID', oauth:true},
+  ];
+  document.getElementById('integrationCards').innerHTML = channels.map(c=>`
+    <div class="integration-card">
+      <div class="chan-icon" style="background:${c.color}">${c.icon}</div>
+      <div class="integration-info">
+        <h4>${c.label}</h4>
+        <p>${c.oauth ? 'Log in on Facebook itself' : 'Paste the account ID from your Meta developer dashboard'}</p>
+        ${c.oauth ? '' : `<input id="chan_${c.key}" placeholder="${c.hint}">`}
+      </div>
+      ${c.oauth
+        ? `<button class="btn" style="width:auto;" onclick="startFacebookOAuth()">Continue with Facebook</button>`
+        : `<button class="btn-ghost" onclick="connectChannel('${c.key}')">Connect</button>`}
+    </div>`).join('');
+}
+
+function startFacebookOAuth(){
+  window.location.href = '/api/oauth/facebook/start?token=' + encodeURIComponent(token);
+}
+
+async function connectChannel(key){
+  const val = document.getElementById('chan_'+key).value.trim();
+  if(!val) return;
+  await api('/api/channel-accounts', {method:'POST', body:{channel:key, accountId:val}});
+  alert(key+' connected.');
+}
+
+function statusSlug(status){ return (status||'new').toLowerCase().replace(/\s+/g,'-'); }
+
+function renderLeadsListView(){
+  const el = document.getElementById('leadsListBody');
+  if(!el) return;
+  if(leadsCache.length===0){ el.innerHTML = '<div class="empty-hint">No leads yet.</div>'; return; }
+  el.innerHTML = leadsCache.map(l=>{
+    const ch = CHANNELS[l.channel] || {label:l.channel||'Manual', color:'#888', letter:(l.channel||'M')[0].toUpperCase()};
+    const due = fmtDue(l.next_followup_at);
+    const count = l.follow_up_count || 0;
+    const isCalledRed = l.status === 'Interested' || l.status === 'Qualified' || l.status === 'Not Interested' || l.status === 'Busy' || l.status === 'Not Answered' || l.called;
+    return `<div class="lead-card">
+      <div class="avatar" style="width:36px;height:36px;">${initials(l.name)}<div class="chan-badge" style="background:${ch.color}">${ch.letter}</div></div>
+      <div class="lead-card-main">
+        <div class="name">${l.name}</div>
+        <div class="meta mono">📱 ${formatPhoneDisplay(l.phone)} ${l.assigned_staff ? '· '+l.assigned_staff : ''} ${l.email ? '· '+l.email : ''}</div>
+      </div>
+      <span class="status-pill status-${statusSlug(l.status)}">${l.status}</span>
+      <span class="followup-progress">${count}/6 follow-ups</span>
+      <span class="fu-due" style="background:${due.cls==='overdue'?'var(--danger-dim)':due.cls==='due'?'var(--amber-dim)':'var(--panel-alt)'};color:${due.cls==='overdue'?'var(--danger)':due.cls==='due'?'var(--amber)':'var(--text-muted)'};font-family:'IBM Plex Mono';font-size:11px;padding:3px 9px;border-radius:6px;">${l.next_followup_at ? due.text : 'no reminder'}</span>
+      <div style="display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;position:relative;">
+        ${waBtnHtml(l.phone,'qbtn')}
+        <button class="qbtn" onclick="logCall('${l.id}','${l.phone||''}')">Call</button>
+        <button class="qbtn contacted-btn ${isCalledRed ? 'called-red' : ''}" id="called-btn-${l.id}" onclick="toggleCalledDropdown(event, '${l.id}')">✓ Called</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function currentTheme(){
+  const saved = localStorage.getItem('threadline_theme');
+  if(saved === 'light' || saved === 'dark') return saved;
+  if(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) return 'light';
+  return 'dark';
+}
+
+function applyTheme(theme){
+  document.documentElement.setAttribute('data-theme', theme);
+  document.documentElement.style.colorScheme = theme;
+  localStorage.setItem('threadline_theme', theme);
+  const btn = document.getElementById('themeToggleBtn');
+  if(btn) btn.textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
+}
+
+function toggleTheme(){
+  applyTheme(currentTheme() === 'dark' ? 'light' : 'dark');
+}
+
+applyTheme(currentTheme());
+
+function toggleAddLeadForm(){
+  const form = document.getElementById('addLeadForm');
+  form.style.display = form.style.display==='none' ? 'block' : 'none';
+}
+
+async function submitNewLead(){
+  const name = document.getElementById('newLeadName').value.trim();
+  let phone = document.getElementById('newLeadPhone').value.trim();
+  const email = document.getElementById('newLeadEmail').value.trim();
+  const notes = document.getElementById('newLeadNotes').value.trim();
+  if(!name || !phone){ alert('Name and phone are both required.'); return; }
+  
+  if(phone.startsWith('+0')){
+    phone = '+94' + phone.substring(2);
+  } else if(phone.startsWith('0')){
+    phone = '+94' + phone.substring(1);
+  } else if(!phone.startsWith('+')){
+    phone = '+94' + phone;
+  }
+
+  try{
+    const result = await api('/api/leads', {method:'POST', body:{name, phone, email, notes}});
+    document.getElementById('newLeadName').value = '';
+    document.getElementById('newLeadPhone').value = '';
+    document.getElementById('newLeadEmail').value = '';
+    document.getElementById('newLeadNotes').value = '';
+    toggleAddLeadForm();
+    await refreshAll();
+    if(result.duplicate) alert(`${result.name} already exists in the CRM.`);
+  }catch(e){ alert(e.message); }
+}
+
+function mapImportRow(row){
+  const get = (...keys) => {
+    for(const k of Object.keys(row)){
+      if(keys.includes(k.trim().toLowerCase())) return row[k];
+    }
+    return '';
+  };
+  return {
+    name: get('name','customer name','full name'),
+    phone: get('phone','phone number','mobile','mobile number','contact number'),
+    email: get('email','email address'),
+    notes: get('notes','remarks','comment','comments'),
+  };
+}
+
+async function handleExcelImport(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = async function(evt){
+    try{
+      const data = new Uint8Array(evt.target.result);
+      const workbook = XLSX.read(data, {type:'array'});
+      const firstSheetName = workbook.SheetNames[0];
+      const worksheet = workbook.Sheets[firstSheetName];
+      const jsonRows = XLSX.utils.sheet_to_json(worksheet);
+      
+      const mappedRows = jsonRows.map(mapImportRow).filter(r => r.name && r.phone);
+      if(mappedRows.length === 0){
+        alert('No valid rows found. Ensure your Excel sheet has columns for Name and Phone.');
+        return;
+      }
+      
+      const res = await api('/api/leads/import', {method:'POST', body:{rows: mappedRows}});
+      document.getElementById('importSummary').innerHTML = `
+        <div style="background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:13.5px;">
+          <b>Import complete:</b> Added ${res.added} new lead(s). Skipped ${res.skipped} duplicate(s).
+        </div>`;
+      await refreshAll();
+    }catch(err){
+      alert('Failed to import file: ' + err.message);
+    } finally {
+      e.target.value = '';
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+document.querySelectorAll('.nav-item[data-view]').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('update-active', 'active'));
+    document.getElementById('view-'+btn.dataset.view).classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active', n===btn));
+    if(btn.dataset.view==='dashboard') renderDashboard();
+    if(btn.dataset.view==='followups') renderFollowups();
+    if(btn.dataset.view==='leads') renderLeadsListView();
+  });
+});
+
+if(token && userRole === 'admin'){
+  enterAdminApp();
+} else if(token && business){
+  enterApp();
+} else {
+  token = null;
+  userRole = 'user';
+  localStorage.removeItem('threadline_token');
+  localStorage.removeItem('threadline_role');
+  toggleAuthMode();
+  toggleAuthMode();
+}
+</script>
+</body>
+</html>
